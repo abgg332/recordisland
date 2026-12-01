@@ -5,7 +5,7 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = Luyingdao
 Luyingdao_FILES = Tweak.xm LuyingdaoAnimationView.m LuyingdaoConfig.m
-Luyingdao_CFLAGS = -fobjc-arc -Wno-deprecated-declarations
+Luyingdao_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -Wno-error=unused-function
 Luyingdao_LDFLAGS = -fuse-ld=lld
 Luyingdao_FRAMEWORKS = UIKit QuartzCore
 
