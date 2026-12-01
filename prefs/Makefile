@@ -5,5 +5,6 @@ LuyingdaoPrefs_FILES = LuyingdaoPrefs.m
 LuyingdaoPrefs_CFLAGS = -fobjc-arc -Wno-deprecated-declarations
 LuyingdaoPrefs_INSTALL_PATH = /Library/PreferenceBundles
 LuyingdaoPrefs_FRAMEWORKS = Preferences UIKit
+LuyingdaoPrefs_RESOURCES = Info.plist Root.plist Mask.plist PlayingMini.plist PlayingTrailing.plist RecordingMini.plist RecordingTrailing.plist icon.png icon@2x.png icon@3x.png
 
 include $(THEOS)/makefiles/bundle.mk
