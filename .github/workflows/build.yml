@@ -1,0 +1,71 @@
+name: Build Luyingdao (roothide)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+# 逐个文件推送会触发一串 run，让它们排队而不是互相取消
+concurrency:
+  group: luyingdao-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version from control
+        run: echo "VERSION=$(awk '/^Version:/{print $2; exit}' control)" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: brew install ldid dpkg
+
+      - name: Install Theos (roothide fork)
+        run: |
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/roothide/theos/master/bin/install-theos)" \
+            || echo "== roothide 安装脚本的 SDK 步骤失败，继续自己补"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/theos/sdks"
+
+      - name: Install iPhoneOS 16.5 SDK (repo cache first)
+        run: |
+          PRIMARY="https://github.com/abgg332/driftisland-pub/releases/download/sdk-cache/iPhoneOS16.5.sdk.tar.xz"
+          FALLBACK="https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz"
+          ok=0
+          for i in 1 2 3 4 5 6 7 8; do
+            for URL in "$PRIMARY" "$FALLBACK"; do
+              echo "== SDK download round $i $URL"
+              if curl -fL --retry 2 --retry-delay 4 --retry-all-errors --connect-timeout 30 -o /tmp/sdk.tar.xz "$URL" \
+                 && tar -tJf /tmp/sdk.tar.xz >/dev/null 2>&1; then
+                ok=1; break
+              fi
+              rm -f /tmp/sdk.tar.xz
+              sleep 8
+            done
+            [ "$ok" = "1" ] && break
+            sleep 15
+          done
+          [ "$ok" = "1" ] || { echo "SDK download failed"; exit 1; }
+          tar -xJf /tmp/sdk.tar.xz -C "$HOME/theos/sdks"
+          ls "$HOME/theos/sdks"
+
+      # roothide (hidden-root): arm64e, installs under .jbroot
+      - name: Build roothide package
+        run: |
+          export THEOS="$HOME/theos"
+          export TARGET="iphone:clang:16.5:15.0"
+          rm -rf .theos obj packages
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide ARCHS=arm64e
+          mkdir -p out
+          mv packages/*.deb "out/Luyingdao-${VERSION}-RootHide-arm64e.deb"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: luyingdao-roothide
+          path: out/*.deb
+          if-no-files-found: error
+          retention-days: 30
