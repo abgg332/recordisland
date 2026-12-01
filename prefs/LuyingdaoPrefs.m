@@ -2,6 +2,7 @@
 #import <Preferences/PSSpecifier.h>
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+#import <objc/runtime.h>
 
 #define LU_DOMAIN @"com.luyingdao.recordislandprefs"
 
@@ -92,20 +93,26 @@
 @end
 
 // ============ 自定义 cell ============
+// 注：Theos 自带的 Preferences 头文件里 PSStaticTextCell 是 PSCellType 枚举值而非类，
+// 自定义 cell 必须继承 PSTableCell。
 
-// 点击打开素材文件夹（key: eye -> 动画文件夹, mask -> 遮罩文件夹）
-@interface DynamicOpenCell : PSStaticTextCell
+@interface DynamicOpenCell : PSTableCell
 @end
 @implementation DynamicOpenCell
-- (void)cellSelected:(PSSpecifier *)specifier {
-    NSString *key = [specifier propertyForKey:@"key"] ?: @"eye";
+- (void)setSelected:(BOOL)selected animated:(BOOL)animated {
+    [super setSelected:selected animated:animated];
+    if (!selected) return;
+    [self setSelected:NO animated:NO];
+
+    PSSpecifier *spec = self.specifier;
+    NSString *key = [spec propertyForKey:@"key"] ?: @"eye";
     NSString *folder = [key isEqualToString:@"mask"] ? @"mask" : @"eye";
     NSString *path = [NSString stringWithFormat:@"/var/mobile/DynamicIsland/%@", folder];
 
-    // 优先 Filza，其次 Files
-    NSString *filzaURL = [NSString stringWithFormat:@"filza://view?id=%@", path];
+    // 优先 Filza，其次打开 Files App
     if ([[UIApplication sharedApplication] canOpenURL:[NSURL URLWithString:@"filza://"]]) {
-        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:filzaURL]
+        NSString *url = [NSString stringWithFormat:@"filza://view?id=%@", path];
+        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:url]
                                         options:@{} completionHandler:nil];
         return;
     }
@@ -119,11 +126,11 @@
 @end
 
 // 显示当前遮罩素材名（只读）
-@interface DynamicMaskAssetCell : PSStaticTextCell
+@interface DynamicMaskAssetCell : PSTableCell
 @end
 @implementation DynamicMaskAssetCell
-- (void)reloadSpecifiers {
-    [super reloadSpecifiers];
+- (void)refreshCellContentsWithSpecifier:(PSSpecifier *)specifier {
+    [super refreshCellContentsWithSpecifier:specifier];
     NSUserDefaults *defaults = [[NSUserDefaults alloc]
         initWithSuiteName:@"com.thefool.dynamicislandanimation.mask.prefs"];
     NSString *name = [defaults stringForKey:@"MaskAssetName"];
