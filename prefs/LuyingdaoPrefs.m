@@ -188,7 +188,7 @@
 // ============ 滑块 cell ============
 // plist 中指定 cellClass 为 DynamicSliderCell，此处提供一个最小实现
 // 避免 Preferences 框架因找不到类而崩溃
-@interface DynamicSliderCell : PSSliderTableCell
+@interface DynamicSliderCell : PSTableCell
 @end
 @implementation DynamicSliderCell
 @end
