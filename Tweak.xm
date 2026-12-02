@@ -46,7 +46,6 @@ static BOOL isScreenRecording(void) {
 static void ensureRecordingIslandForElementView(id elementView) {
     if (![[LuyingdaoConfig sharedConfig] isEnableRootAnimation]) return;
     if (![[LuyingdaoConfig sharedConfig] isEnableRecordingTrailingAnimation]) return;
-    if (!isScreenRecording()) return;
 
     UIView *elementUIView = (UIView *)elementView;
     LuyingdaoAnimationView *animView = gIslandViews[elementView];
@@ -61,6 +60,7 @@ static void ensureRecordingIslandForElementView(id elementView) {
         [elementUIView bringSubviewToFront:animView];
     }
     [animView updateSettings];
+    // 始终根据录屏状态决定是否启动动画
     if (isScreenRecording()) {
         [animView startAnimation];
     } else {

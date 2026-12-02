@@ -4,6 +4,8 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 
+#import "LuyingdaoConfig.h"
+
 #define LU_DOMAIN @"com.luyingdao.recordislandprefs"
 
 @interface LuyingdaoRootListController : PSListController
@@ -137,4 +139,56 @@
     if (!name || [name length] == 0) name = @"default";
     self.titleLabel.text = [NSString stringWithFormat:@"当前遮罩素材: %@", name];
 }
+@end
+
+// ============ 素材名输入 cell ============
+// 用于 AssetRecordingName / MiniAssetName 等素材名设置，点击弹出输入框
+@interface DynamicAssetCell : PSTableCell
+@end
+@implementation DynamicAssetCell
+- (void)setSelected:(BOOL)selected animated:(BOOL)animated {
+    [super setSelected:selected animated:animated];
+    if (!selected) return;
+    [self setSelected:NO animated:NO];
+
+    PSSpecifier *spec = self.specifier;
+    NSString *key = [spec propertyForKey:@"key"] ?: @"AssetRecordingName";
+    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:LU_DOMAIN];
+    NSString *currentValue = [defaults stringForKey:key] ?: @"default";
+
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"素材名"
+                                                                 message:[NSString stringWithFormat:@"输入素材文件夹名称（在 %@/eye/ 下）", kLuyingdaoAssetRootPath]
+                                                             preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *textField) {
+        textField.text = currentValue;
+        textField.placeholder = @"default";
+    }];
+    [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"保存" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        UITextField *tf = alert.textFields.firstObject;
+        NSString *newValue = tf.text ?: @"default";
+        [defaults setObject:newValue forKey:key];
+        [defaults synchronize];
+
+        // 发送 Darwin 通知让 tweak 重新加载素材
+        CFNotificationCenterRef center = CFNotificationCenterGetDarwinNotifyCenter();
+        CFStringRef notifName = CFStringCreateWithCString(kCFAllocatorDefault, "com.luyingdao.recordislandprefs/updateAssetName", kCFStringEncodingUTF8);
+        CFNotificationCenterPostNotification(center, notifName, NULL, NULL, TRUE);
+        if (notifName) CFRelease(notifName);
+    }]];
+
+    UIViewController *vc = nil;
+    UIWindow *window = [[UIApplication sharedApplication] keyWindow];
+    if (window) vc = window.rootViewController;
+    if (!vc) vc = [UIApplication sharedApplication].delegate.window.rootViewController;
+    if (vc) [vc presentViewController:alert animated:YES completion:nil];
+}
+@end
+
+// ============ 滑块 cell ============
+// plist 中指定 cellClass 为 DynamicSliderCell，此处提供一个最小实现
+// 避免 Preferences 框架因找不到类而崩溃
+@interface DynamicSliderCell : PSSliderTableCell
+@end
+@implementation DynamicSliderCell
 @end
