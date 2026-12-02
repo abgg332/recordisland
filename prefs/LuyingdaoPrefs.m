@@ -7,6 +7,7 @@
 #import "LuyingdaoConfig.h"
 
 #define LU_DOMAIN @"com.luyingdao.recordislandprefs"
+// prefs 是独立 bundle，不能链接 tweak dylib 里的 kLuyingdaoAssetRootPath，这里用字面量
 
 @interface LuyingdaoRootListController : PSListController
 @end
@@ -157,7 +158,7 @@
     NSString *currentValue = [defaults stringForKey:key] ?: @"default";
 
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"素材名"
-                                                                 message:[NSString stringWithFormat:@"输入素材文件夹名称（在 %@/eye/ 下）", kLuyingdaoAssetRootPath]
+                                                                 message:@"输入素材文件夹名称（在 /var/mobile/DynamicIsland/eye/ 下）"
                                                              preferredStyle:UIAlertControllerStyleAlert];
     [alert addTextFieldWithConfigurationHandler:^(UITextField *textField) {
         textField.text = currentValue;
